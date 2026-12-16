@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Tiny Rooftop 3D · Cozy Hanoi Diorama</title>
+<meta name="description" content="Interactive 3D cozy rooftop diorama with rain, warm tea, wooden fish, lo-fi radio & one unbothered calico cat.">
+<!-- STUDIO_OG_META -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Tiny Rooftop 3D · Sân Thượng Nhỏ">
+<meta property="og:description" content="Interactive 3D cozy Hanoi rooftop diorama with rain, warm tea, wooden fish, lo-fi radio & Miu the calico cat.">
+<meta property="og:url" content="https://trungledang.github.io/tiny-rooftop-3d/">
+<meta property="og:image" content="https://trungledang.github.io/tiny-rooftop-3d/og-cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tiny Rooftop 3D · Sân Thượng Nhỏ">
+<meta name="twitter:description" content="Cozy 3D WebGL rooftop sandbox with rain, lo-fi radio, wooden fish & one unbothered calico cat.">
+<meta name="twitter:image" content="https://trungledang.github.io/tiny-rooftop-3d/og-cover.png">
+<script src="./checkout-config.js"></script>
+<style>
+@font-face { font-family: 'Lora'; src: url('./fonts/Lora.ttf') format('truetype'); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: 'Lora'; src: url('./fonts/Lora-Italic.ttf') format('truetype'); font-weight: 400 700; font-style: italic; font-display: swap; }
+@font-face { font-family: 'BeVietnam'; src: url('./fonts/BeVietnamPro-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'BeVietnam'; src: url('./fonts/BeVietnamPro-Medium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'BeVietnam'; src: url('./fonts/BeVietnamPro-SemiBold.ttf') format('truetype'); font-weight: 600; font-display: swap; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  background: #1b1623;
+  font-family: 'BeVietnam', 'Segoe UI', system-ui, sans-serif;
+  color: #f6efe4;
+  user-select: none;
+}
+
+#canvasWrap {
+  position: fixed; inset: 0;
+  cursor: grab;
+}
+#canvasWrap:active { cursor: grabbing; }
+
+/* Minimal Floating Top HUD */
+.hud-top {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 14px; right: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+  z-index: 20;
+  transition: opacity 0.35s ease;
+}
+
+.hud-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+  flex-wrap: wrap;
+}
+
+.brand-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(20, 16, 24, 0.72);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 224, 178, 0.16);
+  padding: 7px 13px;
+  border-radius: 999px;
+}
+
+.brand-pill h1 {
+  font-family: 'Lora', Georgia, serif;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #fff6e8;
+}
+
+.karma-chip {
+  font-size: 11px;
+  font-weight: 600;
+  color: #f4c66a;
+  background: rgba(244, 198, 106, 0.14);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.pill-btn {
+  background: rgba(20, 16, 24, 0.72);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 224, 178, 0.16);
+  color: #e8dfd0;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 7px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.18s, border-color 0.18s, color 0.18s;
+}
+
+.pill-btn:hover { border-color: rgba(244, 198, 106, 0.55); color: #fff; }
+.pill-btn.active {
+  background: rgba(212, 128, 62, 0.9);
+  border-color: #ffd694;
+  color: #1a1210;
+  font-weight: 600;
+}
+
+/* Cat Speech Bubble */
+.cat-bubble {
+  position: fixed;
+  transform: translate(-50%, -100%);
+  background: rgba(250, 244, 234, 0.96);
+  color: #261c17;
+  font-family: 'Lora', Georgia, serif;
+  font-size: 13px;
+  line-height: 1.4;
+  padding: 8px 14px;
+  border-radius: 14px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+  max-width: 240px;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  z-index: 25;
+}
+.cat-bubble.show { opacity: 1; transform: translate(-50%, -112%); }
+
+/* Toast Notification */
+.toast {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  background: rgba(24, 19, 28, 0.9);
+  border: 1px solid rgba(244, 198, 106, 0.55);
+  color: #ffe29e;
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 8px 16px;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s, transform 0.25s;
+  z-index: 30;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Floating "+1 calm" / Heart Labels */
+.float-label {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  font-family: 'Lora', Georgia, serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffe094;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+  z-index: 28;
+  animation: floatUp 0.95s ease-out forwards;
+}
+@keyframes floatUp {
+  0% { opacity: 1; transform: translate(-50%, -30%) scale(0.9); }
+  100% { opacity: 0; transform: translate(-50%, -170%) scale(1.1); }
+}
+
+/* Minimal Tactile Bottom Dock */
+.hud-hint {
+  position: fixed;
+  bottom: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: rgba(246, 239, 228, 0.62);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 18;
+  transition: opacity 0.35s ease;
+}
+
+.hud-dock {
+  position: fixed;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  background: rgba(20, 16, 24, 0.78);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 224, 178, 0.16);
+  border-radius: 18px;
+  max-width: calc(100vw - 20px);
+  overflow-x: auto;
+  z-index: 20;
+  transition: opacity 0.35s ease;
+}
+
+.tool-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 56px;
+  padding: 6px 7px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #d8cebf;
+  font-family: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.16s, border-color 0.16s, transform 0.12s;
+}
+.tool-btn:hover { background: rgba(255, 255, 255, 0.08); }
+.tool-btn:active { transform: scale(0.95); }
+.tool-btn.active {
+  background: rgba(226, 146, 74, 0.26);
+  border-color: rgba(255, 214, 148, 0.65);
+  color: #fff6e8;
+}
+.t-ico { font-size: 16px; line-height: 1.1; }
+.t-lbl { font-size: 10px; font-weight: 500; white-space: nowrap; }
+
+/* 3-Layer Audio Mixer Popover */
+.mixer-popover {
+  position: fixed;
+  top: max(56px, calc(env(safe-area-inset-top) + 46px));
+  right: 14px;
+  width: 248px;
+  background: rgba(20, 16, 24, 0.90);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 224, 178, 0.24);
+  border-radius: 16px;
+  padding: 13px 15px 14px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.52);
+  z-index: 35;
+  display: none;
+}
+.mixer-popover.open { display: block; }
+.mixer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-family: 'Lora', Georgia, serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffe2a4;
+}
+.mixer-row { margin-bottom: 10px; }
+.mixer-row:last-child { margin-bottom: 0; }
+.mixer-row-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: #e8dfd0;
+  margin-bottom: 4px;
+}
+.mixer-val { color: #f4c66a; font-variant-numeric: tabular-nums; font-weight: 600; }
+.mixer-slider {
+  width: 100%;
+  accent-color: #e4a853;
+  cursor: pointer;
+  height: 5px;
+}
+
+@media (max-width: 680px) {
+  .hud-top { top: 8px; left: 8px; right: 8px; }
+  .pill-btn { font-size: 10.5px; padding: 5px 8px; }
+  .brand-pill { padding: 5px 10px; }
+  .brand-pill h1 { font-size: 12.5px; }
+  .hud-hint { display: none; }
+}
+
+.support-modal-backdrop {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(12, 9, 16, 0.72);
+  backdrop-filter: blur(8px);
+  display: none; align-items: center; justify-content: center;
+  padding: 16px;
+}
+.support-modal-backdrop.open { display: flex; }
+.support-modal {
+  width: min(420px, 100%);
+  background: rgba(26, 21, 32, 0.96);
+  border: 1px solid rgba(255, 224, 178, 0.22);
+  border-radius: 18px;
+  padding: 20px 22px;
+  color: #f6efe4;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.55);
+}
+.support-modal h2 { font-family: 'Lora', Georgia, serif; font-size: 19px; margin-bottom: 8px; color: #ffe7bf; }
+.support-modal p { font-size: 13px; line-height: 1.55; color: #d8cebf; margin-bottom: 14px; }
+.support-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.support-cta {
+  flex: 1; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(244, 198, 106, 0.45);
+  background: linear-gradient(135deg, #c97236, #9d4528); color: #fff8ec;
+  font-weight: 600; font-size: 12.5px; cursor: pointer;
+}
+.support-close {
+  padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16);
+  background: rgba(255,255,255,0.06); color: #e8dfd0; font-size: 12.5px; cursor: pointer;
+}
+.support-note { font-size: 11.5px; color: #f4c66a; margin-top: 10px; min-height: 16px; }
+
+</style>
+</head>
+<body>
+<div id="canvasWrap"></div>
+
+<header class="hud-top">
+  <div class="hud-group">
+    <div class="brand-pill">
+      <h1 id="appTitle">Tiny Rooftop 3D</h1>
+      <span class="karma-chip" id="karmaCount" title="Calm taps">0</span>
+    </div>
+    <button class="pill-btn" data-mood="afternoon">Afternoon</button>
+    <button class="pill-btn active" data-mood="sunset">Sunset</button>
+    <button class="pill-btn" data-mood="rain">Rainy Night</button>
+  </div>
+  <div class="hud-group">
+    <button class="pill-btn" id="btnFocus">Focus</button>
+    <button class="pill-btn" id="btnPostcard">Postcard</button>
+    <button class="pill-btn" id="btnShare" title="Copy share link">🔗</button>
+    <button class="pill-btn" id="btnMixer" title="3-Layer Audio Mixer">🎚️ Mix</button>
+    <button class="pill-btn" id="btnMute" title="Audio">🔊</button>
+    <button class="pill-btn" id="btnSupport" title="Supporter Pack">☕ Support</button>
+    <button class="pill-btn" id="btnLang">EN</button>
+  </div>
+</header>
+
+<div class="mixer-popover" id="mixerPanel" role="region" aria-label="3-Layer Audio Mixer">
+  <div class="mixer-head"><span id="mixTitle">3-Layer Audio Mixer</span></div>
+  <div class="mixer-row">
+    <div class="mixer-row-top"><label for="mixRain" id="mixRainLbl">🌧️ Rain on Tin Roof</label><span class="mixer-val" id="mixRainVal">72%</span></div>
+    <input class="mixer-slider" id="mixRain" type="range" min="0" max="100" value="72">
+  </div>
+  <div class="mixer-row">
+    <div class="mixer-row-top"><label for="mixLofi" id="mixLofiLbl">📻 Lo-Fi Rhodes Radio</label><span class="mixer-val" id="mixLofiVal">75%</span></div>
+    <input class="mixer-slider" id="mixLofi" type="range" min="0" max="100" value="75">
+  </div>
+  <div class="mixer-row">
+    <div class="mixer-row-top"><label for="mixWood" id="mixWoodLbl">🪵 Wooden Fish Tap</label><span class="mixer-val" id="mixWoodVal">80%</span></div>
+    <input class="mixer-slider" id="mixWood" type="range" min="0" max="100" value="80">
+  </div>
+</div>
+
+<div class="cat-bubble" id="catBubble"></div>
+<div class="toast" id="toast"></div>
+<div class="hud-hint">Drag to orbit · Tap Miu the cat &amp; Wooden Fish · Pick props below to decorate your rooftop</div>
+
+<nav class="hud-dock" aria-label="Build tools">
+  <button class="tool-btn active" data-tool="interact"><span class="t-ico">✋</span><span class="t-lbl">Touch</span></button>
+  <button class="tool-btn" data-tool="lantern"><span class="t-ico">🏮</span><span class="t-lbl">Lantern</span></button>
+  <button class="tool-btn" data-tool="plant"><span class="t-ico">🪴</span><span class="t-lbl">Plant</span></button>
+  <button class="tool-btn" data-tool="tea"><span class="t-ico">🍵</span><span class="t-lbl">Tea Set</span></button>
+  <button class="tool-btn" data-tool="mogu"><span class="t-ico">🪵</span><span class="t-lbl">Woodblock</span></button>
+  <button class="tool-btn" data-tool="radio"><span class="t-ico">📻</span><span class="t-lbl">Lo-Fi</span></button>
+  <button class="tool-btn" data-tool="lights"><span class="t-ico">✨</span><span class="t-lbl">Lights</span></button>
+  <button class="tool-btn" data-tool="puddle"><span class="t-ico">⛵</span><span class="t-lbl">Puddle</span></button>
+  <button class="tool-btn" data-tool="erase"><span class="t-ico">🧹</span><span class="t-lbl">Clear</span></button>
+</nav>
+
+<!-- STUDIO_SUPPORT_MODAL -->
+<div class="support-modal-backdrop" id="supportModal" role="dialog" aria-modal="true">
+  <div class="support-modal">
+    <h2>☕ Tiny Rooftop Supporter Pack</h2>
+    <p>4K Desktop &amp; Mobile Wallpapers + 60s Seamless Lo-Fi Rhodes &amp; Midnight Rain MP3 Loop. Keep this rooftop ad-free &amp; feed Miu the calico cat.</p>
+    <div class="support-actions">
+      <button class="support-cta" id="btnSupportCheckout">Get Supporter Pack ($5 / PWYW)</button>
+      <button class="support-close" id="btnSupportClose">Close</button>
+    </div>
+    <details id="rooftopQrDetails" style="margin-top:10px;text-align:center;">
+      <summary style="cursor:pointer;font-size:12px;color:#f4c66a;font-weight:600;">🇻🇳 In Vietnam? Pay via VietQR (49.000đ)</summary>
+      <div id="rooftopQrBox" style="margin-top:8px;"><!-- STUDIO_VIETQR_SLOT --></div>
+    </details>
+    <div class="support-note" id="supportNote"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var modal = document.getElementById('supportModal');
+  var openBtn = document.getElementById('btnSupport');
+  var closeBtn = document.getElementById('btnSupportClose');
+  var ctaBtn = document.getElementById('btnSupportCheckout');
+  var note = document.getElementById('supportNote');
+  if (!modal || !openBtn) return;
+  openBtn.addEventListener('click', function(){
+    var cfg = window.STUDIO_CHECKOUT || {};
+    var qb = document.getElementById('rooftopQrBox');
+    if (qb) {
+      qb.innerHTML = '';
+      if (window.STUDIO_BUILD_VIETQR_URL) {
+        var u = window.STUDIO_BUILD_VIETQR_URL(cfg);
+        if (u) qb.innerHTML = '<img src="' + u + '" alt="VietQR" style="width:210px;border-radius:10px;background:#fff;padding:6px;display:block;margin:0 auto 6px;"><div style="font-size:11px;color:#f4c66a;">Scan VietQR to feed Miu (49.000đ · ' + (cfg.vndMemo || 'TINYROOFTOP') + ')</div>';
+      }
+    }
+    modal.classList.add('open');
+    note.textContent = '';
+  });
+  closeBtn.addEventListener('click', function(){ modal.classList.remove('open'); });
+  modal.addEventListener('click', function(e){ if (e.target === modal) modal.classList.remove('open'); });
+  ctaBtn.addEventListener('click', function(){
+    var cfg = window.STUDIO_CHECKOUT || {};
+    var url = cfg.polarUrl || cfg.itchUrl;
+    if (url) { window.open(url, '_blank', 'noopener'); }
+    else { note.textContent = cfg.noteEn || 'Supporter Pack checkout link is being wired.'; }
+  });
+})();
+</script>
+
+<script src="./app.bundle.js"></script>
+<script src="./telemetry.js" defer></script>
+</body>
+</html>
